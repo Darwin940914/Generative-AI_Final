@@ -1,0 +1,219 @@
+:root {
+  --green: #2f7d5b;
+  --green-dark: #236246;
+  --green-soft: #e7f3ec;
+  --bg: #f6f4ef;
+  --card: #ffffff;
+  --text: #22201c;
+  --muted: #6f6a61;
+  --line: #e3ded4;
+  --red: #c0392b;
+  --amber: #b7791f;
+  --radius: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei",
+    sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+
+.app { max-width: 760px; margin: 0 auto; padding: 16px 14px 40px; }
+.app-header h1 { margin: 8px 0 4px; font-size: 1.6rem; }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.btn.reset {
+  flex: none; background: #fff; border-color: var(--line); color: var(--muted);
+  min-height: 40px; padding: 6px 12px; font-size: 0.95rem;
+}
+.btn.reset:not(:disabled):hover { border-color: var(--red); color: var(--red); }
+.app-header p { margin: 0 0 16px; color: var(--muted); }
+
+h2 { font-size: 1.15rem; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+h3 { margin: 0 0 4px; font-size: 1.25rem; }
+h4 { margin: 16px 0 8px; font-size: 1rem; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.step-badge {
+  display: inline-grid; place-items: center;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--green); color: #fff; font-size: 0.9rem;
+}
+
+.muted { color: var(--muted); }
+.small { font-size: 0.88rem; }
+.error { color: var(--red); margin: 8px 0 0; }
+.warning { background: #fff6e5; border: 1px solid #f0d9a8; color: #7a5413; padding: 10px 12px; border-radius: 10px; }
+
+/* ---------- 版面 ---------- */
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row.end { justify-content: flex-end; margin-top: 12px; }
+.row.between { justify-content: space-between; margin-top: 12px; }
+.grow { flex: 1 1 140px; min-width: 0; }
+.full { width: 100%; }
+
+/* ---------- 表單元件（高度至少 44px，手指好按） ---------- */
+input:not([type="checkbox"]) {
+  font: inherit; font-size: 16px; /* 16px 以上 iOS 才不會自動放大 */
+  min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--text);
+}
+input:focus { outline: 2px solid var(--green); outline-offset: 1px; border-color: transparent; }
+input.qty { flex: 0 1 100px; min-width: 80px; }
+input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--green); }
+
+.btn {
+  font: inherit; min-height: 44px; padding: 8px 16px;
+  border-radius: 10px; border: 1px solid transparent; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.primary { background: var(--green); color: #fff; }
+.btn.primary:not(:disabled):hover { background: var(--green-dark); }
+.btn.outline { background: #fff; border-color: var(--green); color: var(--green); }
+.btn.ghost { background: transparent; color: var(--muted); }
+.btn.big { min-height: 54px; font-size: 1.1rem; font-weight: 600; }
+.btn[aria-busy="true"] { opacity: 0.85; cursor: progress; gap: 10px; }
+
+/* ---------- 轉圈圈 ---------- */
+.spinner {
+  flex: none; width: 20px; height: 20px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.35); border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 2.4s; }
+}
+.btn.full { width: 100%; margin-top: 12px; }
+
+.icon-btn {
+  min-width: 44px; min-height: 44px; border: none; background: transparent;
+  color: var(--muted); font-size: 1rem; cursor: pointer; border-radius: 8px;
+}
+.icon-btn:hover { background: #f3efe7; color: var(--red); }
+
+/* ---------- 標籤 ---------- */
+.chips, .quick-picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.chip {
+  font: inherit; min-height: 40px; padding: 6px 14px; border-radius: 999px;
+  border: 1px solid var(--line); background: #fff; cursor: pointer; color: var(--text);
+}
+.chip.on { background: var(--green-soft); border-color: var(--green); color: var(--green-dark); font-weight: 600; }
+.chip.ghost { border-style: dashed; color: var(--muted); }
+.chip-wrap { position: relative; display: inline-flex; }
+.chip-x {
+  position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; border-radius: 50%;
+  border: none; background: var(--red); color: #fff; font-size: 0.75rem; cursor: pointer;
+}
+
+.badge {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  background: #f1ede5; font-size: 0.85rem; white-space: nowrap;
+}
+.diff-簡單 { background: var(--green-soft); color: var(--green-dark); }
+.diff-中等 { background: #fff1dc; color: var(--amber); }
+.diff-困難 { background: #fde7e4; color: var(--red); }
+.conf-高 { background: var(--green-soft); color: var(--green-dark); }
+.conf-中 { background: #fff1dc; color: var(--amber); }
+.conf-低 { background: #fde7e4; color: var(--red); }
+
+/* ---------- 食材清單：兩欄小卡（電腦版三欄） ---------- */
+.list-count { margin: 12px 0 6px; }
+.ingredient-grid {
+  list-style: none; padding: 0; margin: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+}
+@media (min-width: 640px) {
+  .ingredient-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.ing-card {
+  background: #fafaf7; border: 1px solid var(--line); border-radius: 12px;
+  padding: 2px 2px 4px 10px; min-width: 0;
+}
+.ing-card-top { display: flex; align-items: center; gap: 2px; }
+.ing-name {
+  flex: 1; min-width: 0; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 數量欄平常像一般文字，點下去才出現框，卡片比較矮 */
+.ing-card input.ing-qty {
+  display: block; width: calc(100% - 8px); min-height: 30px; padding: 2px 6px; margin-left: -6px;
+  font-size: 16px; color: var(--muted);
+  background: transparent; border: 1px dashed transparent; border-radius: 8px;
+}
+.ing-card input.ing-qty:hover { border-color: var(--line); }
+.ing-card input.ing-qty:focus { background: #fff; color: var(--text); }
+.ing-card input.ing-qty:placeholder-shown { border-color: var(--line); }
+.icon-btn.small { min-width: 36px; min-height: 36px; font-size: 0.9rem; }
+
+.confirm-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.confirm-list li {
+  display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line);
+}
+.confirm-list li.dim { opacity: 0.5; }
+
+/* ---------- 拍照 ---------- */
+.photo-upload { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px dashed var(--line); }
+.file-btn { width: 100%; }
+.photo-preview { display: block; max-width: 100%; max-height: 240px; margin: 10px auto; border-radius: 10px; }
+.confirm-box { background: #fafaf7; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 10px; }
+
+/* ---------- 生成按鈕：手機上黏在底部 ---------- */
+.sticky-action {
+  position: sticky; bottom: 0; z-index: 5;
+  padding: 10px 0 12px; background: linear-gradient(to top, var(--bg) 75%, transparent);
+}
+
+/* ---------- 食譜卡 ---------- */
+.results h2 { margin-top: 8px; }
+.recipe header .meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+.kv { list-style: none; padding: 0; margin: 0; }
+.kv li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+
+.steps { list-style: none; padding: 0; margin: 0; }
+.step {
+  width: 100%; text-align: left; font: inherit; font-size: 1.05rem; line-height: 1.6; color: var(--text);
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 10px; margin-bottom: 6px; border-radius: 10px; border: 1px solid var(--line);
+  background: #fff; cursor: pointer;
+}
+.step-no {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: #f1ede5; font-weight: 700; font-size: 0.9rem;
+}
+.step.done { background: #f7f7f4; color: var(--muted); }
+.step.done span:last-child { text-decoration: line-through; }
+.step.done .step-no { background: var(--green); color: #fff; }
+
+.tips { background: #fffaf0; border-radius: 10px; padding: 2px 14px 8px; margin-top: 14px; }
+.tips ul { margin: 0; padding-left: 20px; line-height: 1.6; }
+
+/* ---------- 邊煮邊問 ---------- */
+.chat { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.chat-log { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+.bubble {
+  max-width: 85%; padding: 10px 12px; border-radius: 14px; line-height: 1.6;
+  white-space: pre-wrap; word-break: break-word;
+}
+.bubble.user { align-self: flex-end; background: var(--green); color: #fff; border-bottom-right-radius: 4px; }
+.bubble.assistant { align-self: flex-start; background: #f1ede5; border-bottom-left-radius: 4px; }
+.bubble.typing { color: var(--muted); font-style: italic; }
+
+footer { text-align: center; margin-top: 24px; }
+
+@media (max-width: 520px) {
+  .two-col { grid-template-columns: 1fr; }
+  .app-header h1 { font-size: 1.4rem; }
+  .card { padding: 14px 12px; }
+}
