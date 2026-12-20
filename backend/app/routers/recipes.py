@@ -3,14 +3,15 @@
 有用到清單外的東西 → 帶著錯誤回饋重生一次 → 還是有就把那道菜拿掉。"""
 import re
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from ..config import settings
+from ..security import rate_limit, require_password
 from ..gemini_client import generate_json
 from ..prompts import RECIPE_SYSTEM, build_recipe_prompt
 from ..schemas import Ingredient, Recipe, RecipeList, RecipeRequest, RecipeResponse
 
-router = APIRouter(tags=["食譜"])
+router = APIRouter(tags=["食譜"], dependencies=[Depends(require_password), Depends(rate_limit)])
 
 # 不用列在清單上也可以用的東西
 WATER = {"水", "清水", "開水", "熱水", "冷水", "冰水", "溫水", "飲用水"}

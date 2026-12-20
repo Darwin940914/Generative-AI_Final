@@ -46,6 +46,20 @@ class Settings:
             os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
         )
     )
+    # ---- 部署到線上時的保護 ----
+    # 有設定就要輸入密碼才能用；本機開發不設定就不用密碼
+    app_password: str = field(default_factory=lambda: os.getenv("APP_PASSWORD", "").strip())
+    # 呼叫 Gemini 的 API（辨識、食譜、問答）的次數上限
+    rate_per_minute: int = field(default_factory=lambda: int(os.getenv("RATE_LIMIT_PER_MINUTE", "10")))
+    rate_per_day: int = field(default_factory=lambda: int(os.getenv("RATE_LIMIT_PER_DAY", "100")))
+    # 全站每天的總上限，避免額度被用光
+    global_per_day: int = field(default_factory=lambda: int(os.getenv("GLOBAL_LIMIT_PER_DAY", "500")))
+    # 建置好的前端（frontend/dist），存在就由 FastAPI 直接提供網頁
+    static_dir: Path = field(
+        default_factory=lambda: Path(
+            os.getenv("STATIC_DIR", str(BACKEND_DIR.parent / "frontend" / "dist"))
+        ).resolve()
+    )
     # 上傳圖片限制
     max_upload_bytes: int = 10 * 1024 * 1024  # 10 MB
     image_max_side: int = 1536  # 縮圖後最長邊，省流量也省 token

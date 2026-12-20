@@ -217,3 +217,10 @@ footer { text-align: center; margin-top: 24px; }
   .app-header h1 { font-size: 1.4rem; }
   .card { padding: 14px 12px; }
 }
+
+/* ---------- 密碼畫面 ---------- */
+.gate { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.gate-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; }
+.gate-card h2 { margin: 0; }
+.gate-card p { margin: 0; }
+.gate-card .btn.full { margin-top: 0; }

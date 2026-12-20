@@ -2,16 +2,17 @@
 後端先用 Pillow 轉正、轉成 JPEG、縮圖，再送給模型。"""
 import io
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from google.genai import types
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from ..config import settings
+from ..security import rate_limit, require_password
 from ..gemini_client import generate_json
 from ..prompts import RECOGNIZE_PROMPT
 from ..schemas import RecognitionResponse, RecognitionResult
 
-router = APIRouter(tags=["圖片辨識"])
+router = APIRouter(tags=["圖片辨識"], dependencies=[Depends(require_password), Depends(rate_limit)])
 
 
 def preprocess_image(raw: bytes) -> bytes:

@@ -1,4 +1,5 @@
-"""SQLite：存個人常備調味料清單（含上次有沒有勾選），下次打開不用重打。"""
+"""SQLite：存常備調味料清單（含上次有沒有勾選）。
+每個瀏覽器有自己的匿名編號（owner），放到線上時大家的清單不會混在一起。"""
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -31,42 +32,56 @@ def get_conn() -> Iterator[sqlite3.Connection]:
 
 
 def init_db() -> None:
-    """建表；第一次啟動時塞入預設調味料。"""
     settings.db_path.parent.mkdir(parents=True, exist_ok=True)
     with get_conn() as conn:
-        conn.execute(
+        conn.executescript(
             """
-            CREATE TABLE IF NOT EXISTS seasonings (
+            CREATE TABLE IF NOT EXISTS owners (
+                owner      TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+            );
+            CREATE TABLE IF NOT EXISTS user_seasonings (
                 id         INTEGER PRIMARY KEY AUTOINCREMENT,
-                name       TEXT    NOT NULL UNIQUE,
+                owner      TEXT    NOT NULL,
+                name       TEXT    NOT NULL,
                 checked    INTEGER NOT NULL DEFAULT 1,
-                created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
-            )
+                created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+                UNIQUE (owner, name)
+            );
             """
         )
-        (count,) = conn.execute("SELECT COUNT(*) FROM seasonings").fetchone()
-        if count == 0:
-            conn.executemany(
-                "INSERT INTO seasonings (name) VALUES (?)",
-                [(name,) for name in DEFAULT_SEASONINGS],
-            )
+
+
+def _ensure_owner(conn: sqlite3.Connection, owner: str) -> None:
+    """第一次看到這個使用者時，幫他放入預設調味料。"""
+    cur = conn.execute("INSERT OR IGNORE INTO owners (owner) VALUES (?)", (owner,))
+    if cur.rowcount == 1:
+        conn.executemany(
+            "INSERT INTO user_seasonings (owner, name) VALUES (?, ?)",
+            [(owner, name) for name in DEFAULT_SEASONINGS],
+        )
 
 
 def _row_to_dict(row: sqlite3.Row) -> dict:
     return {"id": row["id"], "name": row["name"], "checked": bool(row["checked"])}
 
 
-def list_seasonings() -> list[dict]:
+def list_seasonings(owner: str) -> list[dict]:
     with get_conn() as conn:
-        rows = conn.execute("SELECT id, name, checked FROM seasonings ORDER BY id").fetchall()
+        _ensure_owner(conn, owner)
+        rows = conn.execute(
+            "SELECT id, name, checked FROM user_seasonings WHERE owner = ? ORDER BY id", (owner,)
+        ).fetchall()
     return [_row_to_dict(r) for r in rows]
 
 
-def add_seasoning(name: str, checked: bool = True) -> dict:
+def add_seasoning(owner: str, name: str, checked: bool = True) -> dict:
     try:
         with get_conn() as conn:
+            _ensure_owner(conn, owner)
             cur = conn.execute(
-                "INSERT INTO seasonings (name, checked) VALUES (?, ?)", (name, int(checked))
+                "INSERT INTO user_seasonings (owner, name, checked) VALUES (?, ?, ?)",
+                (owner, name, int(checked)),
             )
             new_id = cur.lastrowid
     except sqlite3.IntegrityError as e:
@@ -74,17 +89,24 @@ def add_seasoning(name: str, checked: bool = True) -> dict:
     return {"id": new_id, "name": name, "checked": checked}
 
 
-def update_seasoning(seasoning_id: int, *, name: str | None = None, checked: bool | None = None) -> dict:
+def update_seasoning(
+    owner: str, seasoning_id: int, *, name: str | None = None, checked: bool | None = None
+) -> dict:
     try:
         with get_conn() as conn:
             if name is not None:
-                conn.execute("UPDATE seasonings SET name = ? WHERE id = ?", (name, seasoning_id))
+                conn.execute(
+                    "UPDATE user_seasonings SET name = ? WHERE id = ? AND owner = ?",
+                    (name, seasoning_id, owner),
+                )
             if checked is not None:
                 conn.execute(
-                    "UPDATE seasonings SET checked = ? WHERE id = ?", (int(checked), seasoning_id)
+                    "UPDATE user_seasonings SET checked = ? WHERE id = ? AND owner = ?",
+                    (int(checked), seasoning_id, owner),
                 )
             row = conn.execute(
-                "SELECT id, name, checked FROM seasonings WHERE id = ?", (seasoning_id,)
+                "SELECT id, name, checked FROM user_seasonings WHERE id = ? AND owner = ?",
+                (seasoning_id, owner),
             ).fetchone()
     except sqlite3.IntegrityError as e:
         raise DuplicateNameError(name or "") from e
@@ -93,8 +115,10 @@ def update_seasoning(seasoning_id: int, *, name: str | None = None, checked: boo
     return _row_to_dict(row)
 
 
-def delete_seasoning(seasoning_id: int) -> None:
+def delete_seasoning(owner: str, seasoning_id: int) -> None:
     with get_conn() as conn:
-        cur = conn.execute("DELETE FROM seasonings WHERE id = ?", (seasoning_id,))
+        cur = conn.execute(
+            "DELETE FROM user_seasonings WHERE id = ? AND owner = ?", (seasoning_id, owner)
+        )
         if cur.rowcount == 0:
             raise NotFoundError(seasoning_id)

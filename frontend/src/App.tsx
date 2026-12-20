@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "./api";
+import { api, getSavedPassword, setUnauthorizedHandler } from "./api";
+import PasswordGate from "./components/PasswordGate";
 import IngredientInput from "./components/IngredientInput";
 import PhotoUpload from "./components/PhotoUpload";
 import RecipeCard from "./components/RecipeCard";
@@ -35,12 +36,36 @@ export default function App() {
   useEffect(() => save("requirements", requirements), [requirements]);
   useEffect(() => save("result", result), [result]);
 
+  // 線上版需要密碼：先問後端要不要密碼，存過的密碼還有效就直接進入
+  const [auth, setAuth] = useState<"checking" | "need" | "ok">("checking");
   useEffect(() => {
+    setUnauthorizedHandler(() => setAuth("need"));
+    api
+      .health()
+      .then(async (h) => {
+        if (!h.password_required) return setAuth("ok");
+        const saved = getSavedPassword();
+        if (!saved) return setAuth("need");
+        try {
+          await api.checkPassword(saved);
+          setAuth("ok");
+        } catch {
+          setAuth("need");
+        }
+      })
+      .catch(() => setAuth("ok")); // 連不到就先顯示畫面，錯誤訊息會出現在各區塊
+  }, []);
+
+  useEffect(() => {
+    if (auth !== "ok") return;
     api
       .listSeasonings()
-      .then(setSeasonings)
+      .then((list) => {
+        setSeasonings(list);
+        setSeasoningError(null);
+      })
       .catch((e: Error) => setSeasoningError(e.message));
-  }, []);
+  }, [auth]);
 
   function mergeIngredients(items: Ingredient[]) {
     setIngredients((prev) => {
@@ -84,6 +109,13 @@ export default function App() {
     } finally {
       if (myId === requestId.current) setLoading(false);
     }
+  }
+
+  if (auth === "checking") {
+    return <div className="gate"><p className="muted">載入中…（網站剛啟動時可能要等 30 秒左右）</p></div>;
+  }
+  if (auth === "need") {
+    return <PasswordGate onPass={() => setAuth("ok")} />;
   }
 
   return (

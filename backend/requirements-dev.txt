@@ -1,0 +1,4 @@
+-r requirements.txt
+# 測試用
+pytest>=8.0
+httpx>=0.27

@@ -9,6 +9,8 @@ import tempfile
 # 測試用獨立的資料庫，必須在 import app 之前設定
 os.environ["DB_PATH"] = os.path.join(tempfile.mkdtemp(), "test.db")
 os.environ["GEMINI_API_KEY"] = "test-key"
+os.environ["APP_PASSWORD"] = ""  # 測試預設不用密碼
+os.environ["STATIC_DIR"] = os.path.join(tempfile.mkdtemp(), "no-web")
 
 import pytest
 from fastapi.testclient import TestClient
@@ -32,6 +34,8 @@ def make_recipe(name: str, ingredients: list[str], seasonings: list[str]) -> Rec
 
 @pytest.fixture()
 def client():
+    from app.security import limiter
+    limiter.reset()
     with TestClient(app) as c:
         yield c
 
@@ -157,3 +161,49 @@ def test_gemini_config_has_no_sampling_params(monkeypatch):
     (_, cfg1), (_, cfg2) = captured
     assert cfg1.temperature is None and cfg1.thinking_config is None
     assert cfg2.temperature is None and cfg2.thinking_config.thinking_level.value == "LOW"
+
+
+def test_each_client_has_own_seasonings(client):
+    a = {"X-Client-Id": "client-aaaa-1111"}
+    b = {"X-Client-Id": "client-bbbb-2222"}
+    assert len(client.get("/api/seasonings", headers=a).json()) == 5
+    assert client.post("/api/seasonings", json={"name": "米酒"}, headers=a).status_code == 201
+    names_a = [x["name"] for x in client.get("/api/seasonings", headers=a).json()]
+    names_b = [x["name"] for x in client.get("/api/seasonings", headers=b).json()]
+    assert "米酒" in names_a and "米酒" not in names_b
+    # B 不能刪 A 的調味料
+    sid = next(x["id"] for x in client.get("/api/seasonings", headers=a).json() if x["name"] == "米酒")
+    assert client.delete(f"/api/seasonings/{sid}", headers=b).status_code == 404
+    # 刪光之後不會自動補回預設
+    for x in client.get("/api/seasonings", headers=b).json():
+        client.delete(f"/api/seasonings/{x['id']}", headers=b)
+    assert client.get("/api/seasonings", headers=b).json() == []
+
+
+def test_password_required(client, monkeypatch):
+    import dataclasses
+    from app import security
+    monkeypatch.setattr(security, "settings", dataclasses.replace(security.settings, app_password="secret123"))
+    assert client.get("/api/seasonings").status_code == 401
+    assert client.post("/api/auth/check", headers={"X-App-Password": "wrong"}).status_code == 401
+    ok = {"X-App-Password": "secret123"}
+    assert client.post("/api/auth/check", headers=ok).status_code == 200
+    assert client.get("/api/seasonings", headers=ok).status_code == 200
+    assert client.get("/api/health").status_code == 200  # 健康檢查不用密碼
+
+
+def test_rate_limit(client, monkeypatch):
+    import dataclasses
+    from app import security
+
+    async def fake_generate_text(contents, *, model, thinking_level="", system_instruction=None):
+        return "好的"
+
+    monkeypatch.setattr(chat_router, "generate_text", fake_generate_text)
+    monkeypatch.setattr(security, "settings", dataclasses.replace(security.settings, rate_per_minute=2))
+    body = {
+        "recipe": make_recipe("炒蛋", ["雞蛋"], ["鹽"]).model_dump(),
+        "messages": [{"role": "user", "content": "熟了沒？"}],
+    }
+    codes = [client.post("/api/chat", json=body).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]

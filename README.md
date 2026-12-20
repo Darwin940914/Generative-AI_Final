@@ -59,7 +59,7 @@ macOS / Linux：
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env          # 打開 .env，填入 GEMINI_API_KEY
 uvicorn app.main:app --reload --port 8000
 ```
@@ -69,7 +69,7 @@ Windows（PowerShell）：
 cd backend
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 copy .env.example .env        # 用記事本打開 .env，填入 GEMINI_API_KEY
 uvicorn app.main:app --reload --port 8000
 ```
@@ -140,3 +140,21 @@ pytest -q
 - 用 `thinking_level` 取代舊的 `thinking_budget`；`gemini-3.8-flash` 只接受 `low` / `medium` / `high`。
 - 對話最後一個回合必須是使用者，`/api/chat` 已經會檢查。
 - **iPhone 照片上傳失敗**：HEIC 格式需要先轉 JPG（或在 iPhone 設定 → 相機 → 格式 選「最相容」）。
+
+## 部署到 Render（線上版）
+
+專案根目錄有 `Dockerfile` 和 `render.yaml`，前端會先 build，再由 FastAPI 一起提供網頁，整個 App 只需要一個服務。
+
+1. 到 [Render](https://render.com) 用 GitHub 帳號登入。
+2. 選 **New → Blueprint**，選這個 repo，Render 會讀取 `render.yaml`。
+3. 建立時填入兩個秘密環境變數：
+   - `GEMINI_API_KEY`：你的 Gemini API Key
+   - `APP_PASSWORD`：進入網站要輸入的密碼（給老師、同學用）
+4. 等建置完成，網址會是 `https://<服務名稱>.onrender.com`。
+
+線上版的保護與限制：
+
+- 有設定 `APP_PASSWORD` 時，打開網頁要先輸入密碼，所有 API 也都會檢查密碼。
+- 呼叫 Gemini 的功能有次數上限：每個 IP 每分鐘 10 次、每天 100 次，全站每天 500 次（可在 Render 的環境變數調整）。
+- 每個瀏覽器有自己的常備調味料清單（用匿名編號分開存在 SQLite）。
+- Render 免費方案 15 分鐘沒人使用會休眠，下次打開要等 30 秒左右；服務重新啟動後 SQLite 會清空，調味料會回到預設的 5 種。
