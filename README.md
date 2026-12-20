@@ -126,6 +126,7 @@ pytest -q
 - **畫面顯示「後端沒有設定 GEMINI_API_KEY」**：檢查 `backend/.env` 有沒有填，改完要重新啟動 uvicorn。
 - **429 錯誤**：免費額度用完或太頻繁，等一下再試。
 - **想換模型**：改 `.env` 的 `GEMINI_MODEL_RECOGNIZE` / `GEMINI_MODEL_RECIPE` / `GEMINI_MODEL_CHAT`，見下方「模型混搭」。
+- **出現 503 / 使用的人太多**：Gemini 那邊暫時忙碌。後端會自動重試，再換成備用模型（`GEMINI_FALLBACK_MODELS`）；全部失敗才會顯示錯誤，過一分鐘再試即可。
 - **出現「模型不接受這個請求」**：多半是 `thinking_level` 填了模型不支援的值（例如對 gemini-3.8-flash 填 minimal），改 `.env` 或留空即可。
 
 ## 模型混搭

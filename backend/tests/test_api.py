@@ -207,3 +207,74 @@ def test_rate_limit(client, monkeypatch):
     }
     codes = [client.post("/api/chat", json=body).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
+
+
+def _fake_client(script, calls):
+    """script: 依序回傳的結果；Exception 物件代表丟出錯誤。"""
+    class FakeModels:
+        async def generate_content(self, *, model, contents, config):
+            calls.append((model, config.thinking_config))
+            r = script.pop(0)
+            if isinstance(r, Exception):
+                raise r
+            class R:
+                text = r
+                parsed = None
+            return R()
+
+    class FakeClient:
+        class aio:
+            models = FakeModels()
+    return FakeClient
+
+
+def test_retry_then_fallback_on_503(monkeypatch):
+    import asyncio
+    from google.genai import errors
+    from app import gemini_client
+
+    busy = lambda: errors.ServerError(503, {"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}})
+    calls = []
+    # 主要模型連續 3 次 503 → 第一個備用模型成功
+    fc = _fake_client([busy(), busy(), busy(), "好的"], calls)
+    monkeypatch.setattr(gemini_client, "get_client", lambda: fc)
+    async def no_sleep(_): return None
+    monkeypatch.setattr(gemini_client.asyncio, "sleep", no_sleep)
+
+    text = asyncio.run(gemini_client.generate_text(["hi"], model="gemini-3.8-flash", thinking_level="medium"))
+    assert text == "好的"
+    assert [m for m, _ in calls] == ["gemini-3.8-flash"] * 3 + ["gemini-3.7-flash"]
+    assert calls[0][1] is not None and calls[-1][1] is None  # 備用模型不帶 thinking_level
+
+
+def test_all_models_busy_gives_friendly_error(monkeypatch):
+    import asyncio
+    from fastapi import HTTPException
+    from google.genai import errors
+    from app import gemini_client
+
+    busy = lambda: errors.ServerError(503, {"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}})
+    calls = []
+    fc = _fake_client([busy() for _ in range(10)], calls)
+    monkeypatch.setattr(gemini_client, "get_client", lambda: fc)
+    async def no_sleep(_): return None
+    monkeypatch.setattr(gemini_client.asyncio, "sleep", no_sleep)
+    with pytest.raises(HTTPException) as ei:
+        asyncio.run(gemini_client.generate_text(["hi"], model="gemini-3.5-flash-lite"))
+    assert ei.value.status_code == 503 and "太多" in ei.value.detail
+    assert [m for m, _ in calls] == ["gemini-3.5-flash-lite"] * 3 + ["gemini-3.1-flash-lite"]
+
+
+def test_bad_key_does_not_fallback(monkeypatch):
+    import asyncio
+    from fastapi import HTTPException
+    from google.genai import errors
+    from app import gemini_client
+
+    calls = []
+    bad = errors.ClientError(403, {"error": {"code": 403, "message": "denied", "status": "PERMISSION_DENIED"}})
+    fc = _fake_client([bad], calls)
+    monkeypatch.setattr(gemini_client, "get_client", lambda: fc)
+    with pytest.raises(HTTPException):
+        asyncio.run(gemini_client.generate_text(["hi"], model="gemini-3.8-flash"))
+    assert len(calls) == 1

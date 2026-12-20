@@ -26,6 +26,15 @@ class Settings:
     model_chat: str = field(
         default_factory=lambda: os.getenv("GEMINI_MODEL_CHAT", "gemini-3.5-flash-lite").strip()
     )
+    # 主要模型太忙（503）時依序改用的備用模型，逗號分隔；留空就不換
+    fallback_models: list[str] = field(
+        default_factory=lambda: _split(os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.7-flash,gemini-3.5-flash"))
+    )
+    fallback_models_chat: list[str] = field(
+        default_factory=lambda: _split(os.getenv("GEMINI_FALLBACK_MODELS_CHAT", "gemini-3.1-flash-lite"))
+    )
+    # 主要模型遇到暫時性錯誤時，總共嘗試幾次
+    retry_attempts: int = field(default_factory=lambda: int(os.getenv("GEMINI_RETRY_ATTEMPTS", "3")))
     # 思考程度（Gemini 3 用 thinking_level 取代 thinking_budget）。
     # 留空 = 不傳，用模型預設（3.8 Flash 預設 medium、3.5 Flash-Lite 預設 minimal）。
     # 注意：3.8 Flash 只接受 low / medium / high，傳 minimal 會報錯。
