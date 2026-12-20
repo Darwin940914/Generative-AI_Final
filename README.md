@@ -1,5 +1,7 @@
 # 🥬 冰箱剩食食譜小幫手
 
+線上版本：https://fridge-recipe-helper.onrender.com（需要密碼；免費方案閒置會休眠，第一次打開要等一下）
+
 用冰箱裡剩下的食材，讓 Gemini 組合出 2～3 道做得出來的食譜；煮到一半缺材料，可以直接在食譜下方問怎麼替代。
 
 - 前端：React + TypeScript（Vite）
